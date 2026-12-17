@@ -1,0 +1,72 @@
+name: Build signed APK
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android build tools
+        run: |
+          set -euo pipefail
+          SDK="$RUNNER_TEMP/android-sdk"
+          mkdir -p "$SDK/cmdline-tools"
+          curl -fsSL -o "$RUNNER_TEMP/cmdline-tools.zip" https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          unzip -q "$RUNNER_TEMP/cmdline-tools.zip" -d "$SDK/cmdline-tools"
+          mv "$SDK/cmdline-tools/cmdline-tools" "$SDK/cmdline-tools/latest"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" --licenses > /dev/null 2>&1 || true
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" 'platforms;android-34' 'build-tools;34.0.0'
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+      - name: Bundle the page and the kernels
+        run: |
+          npm ci
+          npm run kernels
+          npm run build
+      - name: Assemble and verify the signed APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          EXPECTED_CERT: ${{ vars.ANDROID_SIGNER_SHA256 }}
+        run: |
+          set -euo pipefail
+          for v in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD EXPECTED_CERT; do
+            if [ -z "${!v}" ]; then
+              echo "::error::Signing credentials are missing: $v is empty. Refusing to build, because signing with an empty keystore fails with a misleading error."
+              exit 1
+            fi
+          done
+          umask 077
+          export KEYSTORE_PATH="$RUNNER_TEMP/bonsai-room.p12"
+          trap 'rm -f "$KEYSTORE_PATH"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          export ANDROID_BUILD_TOOLS="$ANDROID_SDK_ROOT/build-tools/34.0.0"
+          export ANDROID_JAR="$ANDROID_SDK_ROOT/platforms/android-34/android.jar"
+          bash native/build.sh build/Bonsai-Room.apk
+          cert=$("$ANDROID_BUILD_TOOLS/apksigner" verify --print-certs build/Bonsai-Room.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          test "$cert" = "$EXPECTED_CERT"
+          (cd build && sha256sum Bonsai-Room.apk > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Bonsai-Room-apk
+          path: |
+            build/Bonsai-Room.apk
+            build/SHA256SUMS.txt
+          if-no-files-found: error

@@ -1,0 +1,17 @@
+{
+  "name": "bonsai-room",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "kernels": "node tools/fetch-kernels.mjs",
+    "build": "node build.mjs"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@huggingface/diffusers": "0.0.1-preview.2"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

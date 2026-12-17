@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bonsai Room</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header>
+  <h1>غرفة البونساي</h1>
+  <p class="sub">توليد صور على الموبايل نفسه، من غير نت بعد ما الموديل ينزل.</p>
+</header>
+
+<section class="card" id="modelCard">
+  <div class="row">
+    <span class="dot" id="modelDot"></span>
+    <strong id="modelTitle">بيفحص الموديل…</strong>
+  </div>
+  <p class="muted" id="modelNote"></p>
+  <div class="bar" id="bar" hidden><i id="barFill"></i></div>
+  <p class="muted" id="barText" hidden></p>
+  <button id="downloadBtn" hidden>نزّل الموديل</button>
+  <button id="cancelBtn" class="ghost" hidden>وقّف التنزيل</button>
+</section>
+
+<section class="card" id="composer" hidden>
+  <label class="label" for="prompt">اكتب حاجة واحدة بسيطة</label>
+  <textarea id="prompt" rows="3" placeholder="مثال: قطة بتقعد تحت شمس الصبح"></textarea>
+  <p class="hint">حاجة واحدة في كل مرة بتطلع أحسن. لو طلبت عدد أو مكان دقيق، بيغلط.</p>
+  <div class="chips" id="sizeChips">
+    <button class="chip on" data-size="512">512</button>
+    <button class="chip" data-size="768">768</button>
+  </div>
+  <div class="chips" id="countChips">
+    <button class="chip on" data-count="1">صورة واحدة</button>
+    <button class="chip" data-count="2">اتنين</button>
+    <button class="chip" data-count="3">تلاتة</button>
+  </div>
+  <button id="go">اعمل الصور</button>
+  <button id="stopGen" class="ghost" hidden>وقّف</button>
+</section>
+
+<section class="card" id="statusCard" hidden>
+  <div class="row"><span class="dot busy"></span><strong id="statusTitle">بيشتغل…</strong></div>
+  <p class="muted" id="statusNote">دي مش سريعة: الصورة ممكن تاخد من دقيقة لعدة دقايق.</p>
+  <div class="bar"><i id="genFill"></i></div>
+  <p class="muted" id="genText"></p>
+</section>
+
+<section class="card" id="errorCard" hidden>
+  <div class="row"><span class="dot bad"></span><strong id="errorTitle">مش شغال</strong></div>
+  <p class="muted" id="errorNote"></p>
+</section>
+
+<section id="galleryWrap" hidden>
+  <h2>الصور <span class="count" id="galleryCount"></span></h2>
+  <div class="gallery" id="gallery"></div>
+</section>
+
+<div class="viewer" id="viewer" hidden>
+  <img id="viewerImg" alt="">
+  <p class="muted" id="viewerPrompt"></p>
+  <div class="viewerRow">
+    <button id="saveBtn">احفظ في التنزيلات</button>
+    <button id="closeViewer" class="ghost">قفل</button>
+  </div>
+</div>
+
+<p class="foot" id="foot"></p>
+<script>/*APP*/</script>
+</body>
+</html>
