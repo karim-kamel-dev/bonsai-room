@@ -101,9 +101,31 @@ final class LoopbackServer {
             return;
         }
         if (path.startsWith("/kernels/")) {
-            String asset = path.substring(1);
-            String mime = asset.endsWith(".json") ? MIME_JSON : MIME_TEXT;
-            sendAsset(out, method, asset, mime, headers);
+            // The loader asks for /kernels/webgpu-kernels/<id>/resolve/<revision>/build/webgpu/<file>;
+            // the APK keeps the same artifacts at assets/kernels/<id>/<file>. Map it here, and say both
+            // sides out loud when a path does not map, so a mismatch is never silent again.
+            String[] parts = path.split("/");
+            if (parts.length < 9 || !"webgpu-kernels".equals(parts[2])
+                    || !"build".equals(parts[6]) || !"webgpu".equals(parts[7])) {
+                sendError(out, 404, "kernel path not understood: " + path + "\n" + inventory());
+                return;
+            }
+            String id = parts[3];
+            StringBuilder name = new StringBuilder();
+            for (int i = 8; i < parts.length; i++) {
+                if (name.length() > 0) name.append('/');
+                name.append(parts[i]);
+            }
+            String asset = "kernels/" + id + "/" + name;
+            byte[] body;
+            try {
+                body = readAsset(asset);
+            } catch (IOException missing) {
+                sendError(out, 404, "kernel asset missing\n  request: " + path
+                        + "\n  mapped to: assets/" + asset + "\n" + kernelInventory(id));
+                return;
+            }
+            sendBytes(out, method, body, asset.endsWith(".json") ? MIME_JSON : MIME_TEXT, headers);
             return;
         }
         if (path.startsWith("/model/")) {
@@ -150,6 +172,18 @@ final class LoopbackServer {
             return buffer.toByteArray();
         } finally {
             in.close();
+        }
+    }
+
+    private String kernelInventory(String id) {
+        try {
+            String[] files = context.getAssets().list("kernels/" + id);
+            if (files == null || files.length == 0) return "  assets/kernels/" + id + " is empty or absent";
+            StringBuilder text = new StringBuilder("  assets/kernels/" + id + " holds " + files.length + ":");
+            for (int i = 0; i < Math.min(files.length, 12); i++) text.append(' ').append(files[i]);
+            return text.toString();
+        } catch (IOException e) {
+            return "  could not list assets/kernels/" + id + ": " + e.getMessage();
         }
     }
 

@@ -1,3 +1,4 @@
+import { diag, diagText } from "./net.js";
 import { DiffusionPipeline, Generator } from "@huggingface/diffusers";
 
 // The page and the weights come from the app's own loopback origin, so the loader sees the headers a
@@ -6,58 +7,6 @@ const ORIGIN = location.origin;
 const MODEL_ROOT = ORIGIN + "/model";
 const bridge = window.Bridge || null;
 
-// Everything the loader fetches passes through here, so the panel can show exactly what failed.
-const diag = { entries: [], failure: null, limit: 80 };
-function diagText() {
-  const lines = [];
-  lines.push("origin: " + location.origin);
-  lines.push("ua: " + navigator.userAgent);
-  lines.push("webgpu: " + (navigator.gpu ? "present" : "missing"));
-  if (diag.failure) {
-    lines.push("");
-    lines.push("FAILURE: " + diag.failure.message);
-    if (diag.failure.stack) lines.push(diag.failure.stack);
-  }
-  lines.push("");
-  lines.push("requests (" + diag.entries.length + "):");
-  for (const entry of diag.entries) {
-    lines.push("- " + entry.method + " " + entry.target + (entry.range ? "  range=" + entry.range : ""));
-    lines.push("  -> " + (entry.status === null ? "no response" : entry.status) + "  " + entry.ms + "ms" + (entry.error ? "  error=" + entry.error : ""));
-    const headers = entry.headers || {};
-    const keys = Object.keys(headers);
-    if (keys.length) lines.push("  headers: " + keys.map(key => key + ": " + headers[key]).join(" | "));
-  }
-  return lines.join("\n");
-}
-function diagRecord(entry) {
-  diag.entries.push(entry);
-  if (diag.entries.length > diag.limit) diag.entries.shift();
-}
-const realFetch = window.fetch.bind(window);
-window.fetch = async function (input, init) {
-  const raw = typeof input === "string" ? input : (input && input.url) || String(input);
-  const options = init || {};
-  const method = String(options.method || (input && input.method) || "GET").toUpperCase();
-  let target = raw;
-  try {
-    const parsed = new URL(raw, location.href);
-    if (parsed.hostname === "huggingface.co" || parsed.hostname === "cdn-lfs.huggingface.co") {
-      target = ORIGIN + parsed.pathname;
-    }
-  } catch (error) { /* relative or odd URL: leave it alone */ }
-  const range = options.headers ? new Headers(options.headers).get("range") : null;
-  const started = performance.now();
-  try {
-    const response = await realFetch(target, options);
-    const headers = {};
-    response.headers.forEach((value, key) => { headers[key] = value; });
-    diagRecord({ method, target, range, status: response.status, headers, ms: Math.round(performance.now() - started) });
-    return response;
-  } catch (error) {
-    diagRecord({ method, target, range, status: null, headers: {}, ms: Math.round(performance.now() - started), error: String(error) });
-    throw error;
-  }
-};
 const $ = id => document.getElementById(id);
 
 let size = 512;

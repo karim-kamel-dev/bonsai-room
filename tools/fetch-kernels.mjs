@@ -34,10 +34,16 @@ let bytes = 0;
 
 for (const [id, revision] of pinned) {
   const base = `${HUB}/kernels/webgpu-kernels/${id}/resolve/${revision}/build/webgpu`;
-  const metadata = JSON.parse((await get(`${base}/metadata.json`)).toString('utf8'));
+  const metadataBody = await get(`${base}/metadata.json`);
+  const metadata = JSON.parse(metadataBody.toString('utf8'));
   const names = Object.keys(metadata.digest?.files ?? {});
   if (!names.length) throw new Error(`${id}: metadata lists no files`);
-  index[id] = names;
+  // metadata.json itself is the first thing the loader asks for, so it is part of the bundle too.
+  index[id] = ['metadata.json', ...names];
+  await mkdir(join(OUT, id), { recursive: true });
+  await writeFile(join(OUT, id, 'metadata.json'), metadataBody);
+  files++;
+  bytes += metadataBody.length;
   for (const name of names) {
     const target = join(OUT, id, name);
     await mkdir(dirname(target), { recursive: true });
