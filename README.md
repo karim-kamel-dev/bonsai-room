@@ -47,6 +47,13 @@ Bonsai Image 4B (PrismML), ternary 2-bit, Apache 2.0, run through
   roughly 8 GB free until it has run once.
 - **One permission, once.** INTERNET, for the download only.
 
+## When something fails
+
+The error card has a details button. It opens a panel showing every request the loader made: the URL,
+the method, the status, the raw response headers, the byte range if it was a ranged request, and the
+file it was reading, plus the failure and its stack. The panel copies as plain text, so a report can
+be pasted instead of photographed.
+
 ## Install
 
 Download `Bonsai-Room.apk` from the latest release and open it from Downloads. Android 10 or later,
@@ -81,7 +88,7 @@ prints the signer certificate so a build can be checked against the published on
 ```
 web/app.js        the whole interface: download state, prompt, generation, gallery
 web/kernels/      the WebGPU kernels Diffusers.js pins, fetched once by npm run kernels
-native/           WebView shell, the model downloader and store, the local file server, APK script
+native/           WebView shell, the model downloader and store, the loopback HTTP server, APK script
 ```
 
 ## Licence

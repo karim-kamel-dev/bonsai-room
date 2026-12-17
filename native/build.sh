@@ -32,10 +32,10 @@ cp -R "$ROOT/build/kernels" "$TEMP/assets/kernels"
   -A "$TEMP/assets" -o "$TEMP/assets.apk" "$TEMP/res.zip"
 SRC="$ROOT/native/src/dev/karim/bonsairoom"
 if command -v javac >/dev/null; then
-  javac --release 8 -classpath "$JAR:$DEPS" -d "$TEMP/cls" "$SRC/MainActivity.java" "$SRC/ModelStore.java"
+  javac --release 8 -classpath "$JAR:$DEPS" -d "$TEMP/cls" "$SRC/MainActivity.java" "$SRC/ModelStore.java" "$SRC/LoopbackServer.java"
 else
   java -jar "${ECJ_JAR:?Install javac or set ECJ_JAR}" -source 8 -target 8 -bootclasspath "$JAR" \
-    -classpath "$DEPS" -proc:none -d "$TEMP/cls" "$SRC/MainActivity.java" "$SRC/ModelStore.java"
+    -classpath "$DEPS" -proc:none -d "$TEMP/cls" "$SRC/MainActivity.java" "$SRC/ModelStore.java" "$SRC/LoopbackServer.java"
 fi
 (cd "$TEMP/cls" && zip -q -r "$TEMP/classes.jar" .)
 "$BT/d8" --release --min-api 29 --lib "$JAR" --output "$TEMP/dex" "$TEMP/classes.jar" "$TEMP/webkit.jar" "$TEMP/core-pair.jar"

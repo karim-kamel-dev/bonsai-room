@@ -52,6 +52,7 @@
   <div class="row"><span class="dot bad"></span><strong id="errorTitle">مش شغال</strong></div>
   <p class="muted" id="errorNote"></p>
   <button id="repairBtn" class="ghost" hidden>افحص الملفات وأصلح الناقص</button>
+  <button id="diagBtn" class="ghost">التفاصيل (للتقرير)</button>
 </section>
 
 <section id="galleryWrap" hidden>
@@ -66,6 +67,15 @@
     <button id="saveBtn">احفظ في التنزيلات</button>
     <button id="closeViewer" class="ghost">قفل</button>
   </div>
+</div>
+
+<div class="diag" id="diagPanel" hidden>
+  <div class="diagHead">
+    <strong>تفاصيل التشغيل</strong>
+    <button id="diagClose" class="ghost">قفل</button>
+  </div>
+  <pre id="diagText"></pre>
+  <button id="diagCopy">انسخ التفاصيل</button>
 </div>
 
 <p class="foot" id="foot"></p>

@@ -32,3 +32,9 @@ button:disabled{opacity:.5}
 .viewerRow{display:flex;gap:8px}
 .viewerRow button{margin-top:0}
 .foot{color:var(--dim);font-size:12px;text-align:center;margin-top:26px;word-break:break-all}
+
+.diag[hidden]{display:none}
+.diag{position:fixed;inset:0;background:#0b0a09;padding:14px;display:flex;flex-direction:column;gap:10px;z-index:20}
+.diagHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.diagHead button{width:auto;margin:0;padding:8px 16px;font-size:15px}
+.diag pre{flex:1;overflow:auto;background:#12100f;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:12px;line-height:1.5;direction:ltr;text-align:left;white-space:pre-wrap;word-break:break-all;margin:0}

@@ -1,8 +1,63 @@
 import { DiffusionPipeline, Generator } from "@huggingface/diffusers";
 
-// The model snapshot is served from the app's own origin, out of private files storage.
-const MODEL_ROOT = "https://appassets.androidplatform.net/model";
+// The page and the weights come from the app's own loopback origin, so the loader sees the headers a
+// real server writes. Nothing is fetched from the network for weights.
+const ORIGIN = location.origin;
+const MODEL_ROOT = ORIGIN + "/model";
 const bridge = window.Bridge || null;
+
+// Everything the loader fetches passes through here, so the panel can show exactly what failed.
+const diag = { entries: [], failure: null, limit: 80 };
+function diagText() {
+  const lines = [];
+  lines.push("origin: " + location.origin);
+  lines.push("ua: " + navigator.userAgent);
+  lines.push("webgpu: " + (navigator.gpu ? "present" : "missing"));
+  if (diag.failure) {
+    lines.push("");
+    lines.push("FAILURE: " + diag.failure.message);
+    if (diag.failure.stack) lines.push(diag.failure.stack);
+  }
+  lines.push("");
+  lines.push("requests (" + diag.entries.length + "):");
+  for (const entry of diag.entries) {
+    lines.push("- " + entry.method + " " + entry.target + (entry.range ? "  range=" + entry.range : ""));
+    lines.push("  -> " + (entry.status === null ? "no response" : entry.status) + "  " + entry.ms + "ms" + (entry.error ? "  error=" + entry.error : ""));
+    const headers = entry.headers || {};
+    const keys = Object.keys(headers);
+    if (keys.length) lines.push("  headers: " + keys.map(key => key + ": " + headers[key]).join(" | "));
+  }
+  return lines.join("\n");
+}
+function diagRecord(entry) {
+  diag.entries.push(entry);
+  if (diag.entries.length > diag.limit) diag.entries.shift();
+}
+const realFetch = window.fetch.bind(window);
+window.fetch = async function (input, init) {
+  const raw = typeof input === "string" ? input : (input && input.url) || String(input);
+  const options = init || {};
+  const method = String(options.method || (input && input.method) || "GET").toUpperCase();
+  let target = raw;
+  try {
+    const parsed = new URL(raw, location.href);
+    if (parsed.hostname === "huggingface.co" || parsed.hostname === "cdn-lfs.huggingface.co") {
+      target = ORIGIN + parsed.pathname;
+    }
+  } catch (error) { /* relative or odd URL: leave it alone */ }
+  const range = options.headers ? new Headers(options.headers).get("range") : null;
+  const started = performance.now();
+  try {
+    const response = await realFetch(target, options);
+    const headers = {};
+    response.headers.forEach((value, key) => { headers[key] = value; });
+    diagRecord({ method, target, range, status: response.status, headers, ms: Math.round(performance.now() - started) });
+    return response;
+  } catch (error) {
+    diagRecord({ method, target, range, status: null, headers: {}, ms: Math.round(performance.now() - started), error: String(error) });
+    throw error;
+  }
+};
 const $ = id => document.getElementById(id);
 
 let size = 512;
@@ -192,6 +247,11 @@ function fail(title, note) {
   $("repairBtn").hidden = false;
 }
 
+function openDiag() {
+  $("diagPanel").hidden = false;
+  $("diagText").textContent = diagText();
+}
+
 function repair() {
   $("repairBtn").hidden = true;
   $("errorNote").textContent = "بيفحص الملفات اللي على الجهاز، وبينزّل الناقص بس.";
@@ -270,6 +330,7 @@ async function generate() {
     $("foot").textContent = "آخر شغل خلص في " + minutes + " دقيقة · " + size + " بكسل";
   } catch (error) {
     const message = String((error && error.message) || error);
+    diag.failure = { message, stack: (error && error.stack) || "", at: new Date().toISOString() };
     if (/out of memory|allocation|device lost/i.test(message)) {
       pipe = null;
       fail("الكارت مش قادر يكمل", "الموديل كبير على الرام المتاح. اقفل تطبيقات تانية وجرّب تاني، أو جرّب 512.");
@@ -292,6 +353,18 @@ function wire() {
   $("stopGen").addEventListener("click", () => { cancelRequested = true; $("stopGen").disabled = true; });
   $("closeViewer").addEventListener("click", () => { $("viewer").hidden = true; });
   $("repairBtn").addEventListener("click", repair);
+  $("diagBtn").addEventListener("click", openDiag);
+  $("diagClose").addEventListener("click", () => { $("diagPanel").hidden = true; });
+  $("diagCopy").addEventListener("click", () => {
+    const text = diagText();
+    const result = bridgeCall("copy", text);
+    if (result === "OK") {
+      $("diagCopy").textContent = "اتنسخ";
+    } else if (navigator.clipboard) {
+      navigator.clipboard.writeText(text).then(() => { $("diagCopy").textContent = "اتنسخ"; }, () => { $("diagCopy").textContent = "مقدرتش"; });
+    }
+    setTimeout(() => { $("diagCopy").textContent = "انسخ التفاصيل"; }, 1800);
+  });
 
   for (const chip of $("sizeChips").children) {
     chip.addEventListener("click", () => {
