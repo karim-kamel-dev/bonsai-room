@@ -92,6 +92,10 @@ public final class MainActivity extends Activity {
     }
 
     private WebResourceResponse route(WebResourceRequest request) throws IOException {
+        // A WebView adds its own Content-Length to an intercepted HEAD (0), which ends up next to
+        // ours as "0, 2263022529" and makes the loader reject the file. Refusing HEAD makes it fall
+        // back to a one-byte ranged GET, where our Content-Range states the size unambiguously.
+        if ("HEAD".equalsIgnoreCase(request.getMethod())) return error(405, "HEAD not served");
         Uri url = request.getUrl();
         String host = url.getHost();
         String path = url.getPath();

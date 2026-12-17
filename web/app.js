@@ -188,6 +188,15 @@ function fail(title, note) {
   $("go").disabled = false;
   $("stopGen").hidden = true;
   busy = false;
+  // Repair is a re-check, not a re-download: the app only fetches files that are missing or short.
+  $("repairBtn").hidden = false;
+}
+
+function repair() {
+  $("repairBtn").hidden = true;
+  $("errorNote").textContent = "بيفحص الملفات اللي على الجهاز، وبينزّل الناقص بس.";
+  bridgeCall("download");
+  if (!pollTimer) pollTimer = setInterval(refresh, 700);
 }
 
 async function loadPipeline(onStage) {
@@ -282,6 +291,7 @@ function wire() {
   $("go").addEventListener("click", generate);
   $("stopGen").addEventListener("click", () => { cancelRequested = true; $("stopGen").disabled = true; });
   $("closeViewer").addEventListener("click", () => { $("viewer").hidden = true; });
+  $("repairBtn").addEventListener("click", repair);
 
   for (const chip of $("sizeChips").children) {
     chip.addEventListener("click", () => {
